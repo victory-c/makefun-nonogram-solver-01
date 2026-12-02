@@ -32,6 +32,7 @@ function line(cells, runs) {
   const possible = new Int32Array(stride);
   for (let k = m; k >= 0; k--) for (let x = n; x >= 0; x--) {
     const t = k * stride + x;
+    if (!f[t]) continue;
     if (x < n && cells[x] !== 2) {
       b[t] += b[t + 1];
       empty[x] += f[t] * b[t + 1];
@@ -113,10 +114,15 @@ function solve(text) {
       const counts = states.map(g => propagate(g, dirty));
       if (counts[0] < 0 && counts[1] < 0) return null;
       if (counts[0] < 0 || counts[1] < 0) return search(states[counts[0] < 0 ? 1 : 0], []);
+      const common = [];
+      for (let i = 0; i < grid.length; i++) if (!grid[i] && states[0][i] && states[0][i] === states[1][i]) {
+        grid[i] = states[0][i]; common.push(Math.floor(i / w), h + i % w);
+      }
+      if (common.length) return search(grid, [...new Set(common)]);
       const score = (counts[0] + 1) * (counts[1] + 1);
       if (score > merit) { merit = score; best = {states, counts}; }
     }
-    const order = best.counts[0] > best.counts[1] ? [0, 1] : [1, 0];
+    const order = best.counts[0] < best.counts[1] ? [0, 1] : [1, 0];
     for (const k of order) {
       const answer = search(best.states[k], []);
       if (answer) return answer;
