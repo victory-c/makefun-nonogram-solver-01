@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {engine} from './wasm.mjs';
 // Forward/backward reachability on complete-block edges of a line DAG.
 export function analyze(cells, runs) {
   const n = cells.length, stride = n + 1, m = runs.length;
@@ -35,7 +36,12 @@ export function analyze(cells, runs) {
 }
 
 export function prepare(w, h, paths, clues) {
-  const grid = new Uint8Array(w * h), queue = paths.map((_, k) => k), pending = new Uint8Array(w + h).fill(1);
+  const packed = new Int32Array(engine.memory.buffer, engine.get_arena(), 10000);
+  let offset = 0;
+  for (const clue of clues) { packed[offset++] = clue.length; packed.set(clue, offset); offset += clue.length; }
+  if (engine.presolve(w, h, 150000) < 0) throw Error('Inconsistent clues');
+  const grid = new Uint8Array(engine.memory.buffer, engine.get_grid(), w * h).slice();
+  const queue = paths.map((_, k) => k), pending = new Uint8Array(w + h).fill(1);
   for (let q = 0; q < queue.length; q++) {
     const k = queue[q]; pending[k] = 0;
     const result = analyze(paths[k].map(p => grid[p]), clues[k]);
